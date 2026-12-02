@@ -188,7 +188,7 @@ export let KEEP = false;
 export let SERVER_SETTINGS = false;
 // a name may come in several languages, {"ko": "홈튜브", "en": "HomeTube"}: the interface language, else English, else the first
 export const pickName = (v) => !v || typeof v === "string" ? v || "" : String(v[LANG] ?? v.en ?? Object.values(v)[0] ?? "");
-export const siteName = () => pickName(NAME) || $t("튜브하우스");
+export const siteName = () => pickName(NAME) || "AnyTube by Dharsan";
 export const modeReady = fetch("/api/p/health", { credentials: "same-origin" })
   .then((r) => (r.ok ? r.json() : {})).then((h) => {
     PUBLIC = !!h.public;

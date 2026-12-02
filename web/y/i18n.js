@@ -9,7 +9,7 @@ export const LANGS = [
 ];
 const CODES = LANGS.map(([c]) => c);
 // country used for trending / search results, when the browser does not say
-const REGIONS = { ko: "KR", en: "US", ja: "JP", zh: "TW", es: "ES", pt: "BR", fr: "FR", de: "DE", ru: "RU", hi: "IN", id: "ID", tr: "TR", bn: "BD", vi: "VN", pl: "PL", uk: "UA" };
+const REGIONS = { ko: "KR", en: "IN", ja: "JP", zh: "TW", es: "ES", pt: "BR", fr: "FR", de: "DE", ru: "RU", hi: "IN", id: "ID", tr: "TR", bn: "BD", vi: "VN", pl: "PL", uk: "UA" };
 
 let saved;
 try { saved = JSON.parse(localStorage.getItem("yt.settings") || "{}").lang; } catch { }
@@ -24,7 +24,7 @@ export const LANG = choose();
 // the country of the browser language that matches the interface language (ko-KR -> KR), else a default
 const country = (navigator.languages || [navigator.language || ""]).map((l) => String(l).split("-"))
   .find(([l, c]) => l.toLowerCase() === LANG && c && /^[A-Za-z]{2}$/.test(c))?.[1];
-export const REGION = (country || REGIONS[LANG] || "US").toUpperCase();
+export const REGION = (REGIONS[LANG] || country || "IN").toUpperCase();
 export const LOCALE = LANG === "zh" ? "zh-CN" : `${LANG}-${REGION}`;
 document.documentElement.lang = LANG;
 

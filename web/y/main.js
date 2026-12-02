@@ -15,10 +15,10 @@ import { $t, LANG, LANGS, LOCALE, REGION, FIRST_VISIT, translateDom, langLabel }
 translateDom(document.body);
 const regionBadge = document.getElementById("region");
 if (regionBadge) regionBadge.textContent = REGION;
-document.title = $t("튜브하우스");
+document.title = "AnyTube by Dharsan";
 // the instance's own name and menu links (HT_NAME, HT_LINKS), once the server has said them
 modeReady.then(() => {
-  if (document.title === $t("튜브하우스")) document.title = siteName();
+  if (document.title === "AnyTube by Dharsan") document.title = siteName();
   for (const a of document.querySelectorAll(".logo[aria-label]")) a.setAttribute("aria-label", siteName());
   if (SERVER_VERSION && !document.querySelector("#guide .g-ver")) {
     const v = document.createElement("div");

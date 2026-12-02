@@ -2972,7 +2972,7 @@ import gzip, math, random
 from concurrent.futures import ThreadPoolExecutor
 
 ENG_HL = env("HT_HL", "")                   # YouTube's language for texts ("3 days ago"); "" = the viewer's browser
-ENG_REGION = env("HT_REGION", "US")         # the default region of searches and topic pages
+ENG_REGION = env("HT_REGION", "IN")         # the default region of searches and topic pages
 ENG_POOL = ThreadPoolExecutor(16, thread_name_prefix="eng")
 HLS_WARM_POOL = ThreadPoolExecutor(4, thread_name_prefix="hls-warm")
 ENG_VISITOR = f"{STATE}/visitor.json"
