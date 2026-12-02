@@ -1,0 +1,13 @@
+{
+  "name": "tubehaus-web",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "TubeHaus web frontend and Vercel edge proxy",
+  "scripts": {
+    "build": "node -e \"console.log('Static web/ directory ready for Vercel')\""
+  },
+  "dependencies": {
+    "@vercel/functions": "^3.12.0"
+  }
+}

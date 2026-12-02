@@ -1,0 +1,65 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "buildCommand": "npm run build",
+  "outputDirectory": "web",
+  "proxy": {
+    "entrypoint": "proxy.js",
+    "matcher": [
+      "/api/:path*",
+      "/companion/:path*",
+      "/videoplayback",
+      "/vi/:path*",
+      "/vi_webp/:path*",
+      "/ggpht/:path*",
+      "/sb/:path*",
+      "/cap/:path*",
+      "/sub/:path*",
+      "/plog",
+      "/feed/channel/:path*",
+      "/feed/playlist/:path*",
+      "/feed/private/:path*",
+      "/feed/webhook/:path*",
+      "/:path*/latest_version"
+    ]
+  },
+  "rewrites": [
+    { "source": "/signup", "destination": "/y/auth.html" },
+    { "source": "/login", "destination": "/y/auth.html" },
+    { "source": "/watch", "destination": "/index.html" },
+    { "source": "/results", "destination": "/index.html" },
+    { "source": "/shorts", "destination": "/index.html" },
+    { "source": "/shorts/:path*", "destination": "/index.html" },
+    { "source": "/channel/:path*", "destination": "/index.html" },
+    { "source": "/c/:path*", "destination": "/index.html" },
+    { "source": "/user/:path*", "destination": "/index.html" },
+    { "source": "/@:path*", "destination": "/index.html" },
+    { "source": "/playlist", "destination": "/index.html" },
+    { "source": "/feed/:path*", "destination": "/index.html" },
+    { "source": "/settings", "destination": "/index.html" },
+    { "source": "/hashtag/:path*", "destination": "/index.html" }
+  ],
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        { "key": "Referrer-Policy", "value": "same-origin" },
+        { "key": "X-Content-Type-Options", "value": "nosniff" },
+        { "key": "X-Frame-Options", "value": "SAMEORIGIN" },
+        { "key": "Permissions-Policy", "value": "interest-cohort=(), browsing-topics=()" }
+      ]
+    },
+    {
+      "source": "/(index.html|signup|login|y/.*\\.html)",
+      "headers": [
+        { "key": "Cache-Control", "value": "no-cache" }
+      ]
+    },
+    {
+      "source": "/y/(font|lib)/(.*)",
+      "headers": [
+        { "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }
+      ]
+    }
+  ]
+}
