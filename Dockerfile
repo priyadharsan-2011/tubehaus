@@ -40,6 +40,5 @@ ENV HT_BIND=0.0.0.0 HT_PORT=3010 HT_STATE=/data \
     HT_YTDLP=/opt/venv/bin/yt-dlp \
     HT_WHISPER_BIN=/opt/whisper/whisper-cli HT_WHISPER_MODEL=/opt/whisper/ggml-base-q5_1.bin \
     HT_DOWNLOAD_DIR=/data/dl
-VOLUME ["/data", "/var/lib/cloudflare-warp"]
 EXPOSE 3010 1080
 ENTRYPOINT ["/entrypoint.sh"]
