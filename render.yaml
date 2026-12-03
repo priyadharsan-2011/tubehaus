@@ -1,0 +1,18 @@
+services:
+  - type: web
+    name: anytube-backend
+    runtime: docker
+    plan: free
+    dockerfilePath: ./deploy/Dockerfile.render
+    healthCheckPath: /api/p/health
+    envVars:
+      - key: HT_PUBLIC_MODE
+        value: "1"
+      - key: HT_REGION
+        value: IN
+      - key: HT_NAME
+        value: AnyTube by Dharsan
+      - key: HT_PUBLIC_URL
+        value: https://anytube-dharsan.vercel.app
+      - key: HT_PUBLIC_PROXIES
+        value: "1"
