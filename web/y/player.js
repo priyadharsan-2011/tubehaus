@@ -259,6 +259,7 @@ export class Player {
 
   // ------------------------------------------------------------ load
   async load(info, { start = 0, autoplay = true } = {}) {
+    this.clearEmbed();
     this.snd?.level(info.loudnessDb ?? NaN);
     // iPhone and iPad: the device's own player (HLS) instead of Shaka. Shaka runs on ManagedMediaSource there, which starts
     // with a black picture (on iPadOS Chrome it stays black), has no Picture-in-Picture over other apps and no AirPlay
@@ -271,6 +272,16 @@ export class Player {
     this.info = info;
     this.live = !!(info.liveNow && info.hlsUrl);
     this.lockH = null;
+    if (!offlineUrl && !this.keptFile && info.videoId) {
+      const vid = info.videoId;
+      const onReady = () => { clearTimeout(this._embedTimer); this._embedTimer = null; };
+      this.video.addEventListener("canplay", onReady, { once: true });
+      this._embedTimer = setTimeout(() => {
+        if (this.info?.videoId === vid && this.video.readyState < 2 && !this.root.querySelector(".ytp-embed")) {
+          this.playEmbed(vid, start);
+        }
+      }, 8000);
+    }
     // a reload (onError) comes back through here: its count stays with the video, or one that never plays
     // (a codec this browser can't decode, a stream that always fails) reloads forever
     if (this.retriedId !== info.videoId) { this.retriedId = info.videoId; this.retried = 0; }
@@ -420,7 +431,31 @@ export class Player {
     if (this.live && this.sp) { const s = this.sp.seekRange(); return [s.start, s.end]; }
     return [0, this.video.duration || this.info?.lengthSeconds || 0];
   }
+  clearEmbed() {
+    clearTimeout(this._embedTimer);
+    this._embedTimer = null;
+    this.root.querySelector(".ytp-embed")?.remove();
+  }
+  playEmbed(videoId, start = 0) {
+    if (!videoId) return;
+    this.clearEmbed();
+    this.video.pause();
+    if (this.sp) this.sp.unload().catch(() => { });
+    this.releaseNative();
+    this.hideErr();
+    this.root.classList.remove("buffering");
+    const s = Math.max(0, Math.floor(start || 0));
+    const f = document.createElement("iframe");
+    f.className = "ytp-embed";
+    f.src = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(videoId)}?autoplay=1&rel=0${s ? `&start=${s}` : ""}`;
+    f.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen";
+    f.allowFullscreen = true;
+    f.referrerPolicy = "strict-origin-when-cross-origin";
+    this.root.append(f);
+    toast("Playing via direct YouTube embed (your own IP)");
+  }
   stop() {
+    this.clearEmbed();
     this.video.pause();
     if (this.sp) this.sp.unload().catch(() => { });
     this.releaseNative();
@@ -1382,6 +1417,10 @@ export class Player {
       return;
     }
     if (d.severity === 1) return;   // recoverable errors are handled by Shaka itself
+    if (this.info?.videoId && !this.info?._offlineUrl) {
+      this.playEmbed(this.info.videoId, this.video.currentTime || 0);
+      return;
+    }
     this.showErr(`${$t("재생 중 문제가 생겼어요 (오류 {0})", d.code || "?")}`, $t("다시 시도"), () => this.on.reload?.(this.info?.videoId, this.video.currentTime));
   }
   showErr(msg, btn, fn) {
