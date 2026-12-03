@@ -267,7 +267,7 @@ export function videoMenu(anchor, v, ctx = {}) {
     mi("queue", "playlists", $t("현재 재생목록에 추가")),
     mi("wl", "later", inList("wl", v.id) ? $t("나중에 볼 동영상에서 삭제") : $t("나중에 볼 동영상에 저장")),
     mi("save", "save", $t("재생목록에 저장")),
-    v.live || PUBLIC ? "" : mi("dl", "download", $t("오프라인 저장 (다운로드)")),
+    v.live ? "" : mi("dl", "download", $t("오프라인 저장 (다운로드)")),
     mi("share", "share", $t("공유")),
     PUBLIC ? "" : mi("cast", "tv", $t("TV로 보내기")),
     "<hr>",

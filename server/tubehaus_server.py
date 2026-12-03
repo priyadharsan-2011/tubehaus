@@ -6081,7 +6081,7 @@ def ytdl_start(b):
         return 400, {"error": "Bad request"}
     name = re.sub(r'[\\/:*?"<>|\r\n]+', " ", str(b.get("name") or vid)).strip()[:120] or vid
     keep = None
-    if b.get("keep") and vitag:
+    if b.get("keep") and vitag and not (PUBLIC_MODE or guest()):
         if saved_size() >= SAVED_MAX_GB * 1e9:
             return 507, {"error": "The videos kept on the server already fill the space set for them (HT_SAVED_MAX_GB)"}
         m = b.get("meta") if isinstance(b.get("meta"), dict) else {}
@@ -7485,7 +7485,7 @@ def public_blocked(method, path):
         return False
     if "/api/p/yt/" not in path and not path.endswith("/latest_version"):
         return False
-    allowed = {("GET", "/yt/feed"), ("GET", "/yt/shorts/next"), ("GET", "/yt/topic"), ("GET", "/yt/heat"), ("GET", "/yt/dathumb"), ("POST", "/yt/import"), ("POST", "/yt/export")}
+    allowed = {("GET", "/yt/feed"), ("GET", "/yt/shorts/next"), ("GET", "/yt/topic"), ("GET", "/yt/heat"), ("GET", "/yt/dathumb"), ("POST", "/yt/import"), ("POST", "/yt/export"), ("POST", "/yt/dl"), ("GET", "/yt/dl"), ("GET", "/yt/dl/file")}
     return not any(method == m and path.endswith(suffix) for m, suffix in allowed)
 
 
