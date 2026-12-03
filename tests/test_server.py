@@ -433,11 +433,11 @@ class PublicMode(unittest.TestCase):
         b = ts.public_blocked
         for m, p in (("GET", "/api/p/yt/lib"), ("POST", "/api/p/yt/sub"), ("POST", "/api/p/yt/pos"),
                      ("GET", "/api/p/yt/hist"), ("GET", "/api/p/yt/cast/devices"), ("POST", "/api/p/yt/cast/send"),
-                     ("POST", "/api/p/yt/dl"), ("GET", "/api/p/yt/export"), ("POST", "/api/p/yt/shorts/sig"),
+                     ("GET", "/api/p/yt/export"), ("POST", "/api/p/yt/shorts/sig"),
                      ("GET", "/latest_version")):
             self.assertTrue(b(m, p), (m, p))
         for m, p in (("GET", "/api/p/yt/feed"), ("GET", "/api/p/yt/shorts/next"), ("POST", "/api/p/yt/import"),
-                     ("POST", "/api/p/yt/export"), ("GET", "/api/v1/videos/jNQXAC9IVRw"), ("GET", "/api/p/health"),
+                     ("POST", "/api/p/yt/export"), ("POST", "/api/p/yt/dl"), ("GET", "/api/v1/videos/jNQXAC9IVRw"), ("GET", "/api/p/health"),
                      ("GET", "/api/p/live/abc/cc.json")):
             self.assertFalse(b(m, p), (m, p))
         ts.PUBLIC_MODE = False
@@ -595,10 +595,10 @@ class Guests(unittest.TestCase):
     def test_guests_get_what_public_visitors_get(self):
         self.assertTrue(ts.guest())
         for m, p in (("GET", "/api/p/yt/feed"), ("GET", "/api/p/yt/shorts/next"), ("POST", "/api/p/yt/import"),
-                     ("POST", "/api/p/yt/export"), ("GET", "/api/p/yt/topic")):
+                     ("POST", "/api/p/yt/export"), ("POST", "/api/p/yt/dl"), ("GET", "/api/p/yt/topic")):
             self.assertEqual(self.needs(p, m), (False, None), (m, p))
-        # the server's own library, downloads and casting still need an account
-        for m, p in (("GET", "/api/p/yt/lib"), ("POST", "/api/p/yt/sub"), ("POST", "/api/p/yt/dl"),
+        # the server's own library and casting still need an account
+        for m, p in (("GET", "/api/p/yt/lib"), ("POST", "/api/p/yt/sub"),
                      ("GET", "/api/p/yt/cast/devices")):
             self.assertEqual(self.needs(p, m), (True, 401), (m, p))
             self.assertTrue(ts.public_blocked(m, p), (m, p))
