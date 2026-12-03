@@ -1,0 +1,29 @@
+# Lightweight Dockerfile for Hugging Face Spaces (Docker SDK, free 2 vCPU / 16 GB RAM)
+# Paste this file as `Dockerfile` in a new Hugging Face Docker Space.
+FROM python:3.12-slim
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+      ca-certificates curl git ffmpeg unzip && \
+    rm -rf /var/lib/apt/lists/*
+
+# yt-dlp + deno for YouTube JS challenges & HD downloads
+RUN pip install --no-cache-dir "yt-dlp[default]" && \
+    curl -fsSL https://deno.land/install.sh | DENO_INSTALL=/usr/local sh -s -- -y
+
+RUN git clone --depth 1 https://github.com/priyadharsan-2011/tubehaus.git /app
+
+ENV HT_BIND=0.0.0.0 \
+    HT_PORT=7860 \
+    HT_STATE=/tmp/tubehaus-data \
+    HT_DOWNLOAD_DIR=/tmp/tubehaus-dl \
+    HT_YT_PROXY= \
+    HT_WARP_ROTATE=0 \
+    HT_YTDLP=/usr/local/bin/yt-dlp \
+    HT_PUBLIC_MODE=1 \
+    HT_REGION=IN \
+    HT_NAME="AnyTube by Dharsan" \
+    HT_PUBLIC_URL=https://anytube-dharsan.vercel.app \
+    HT_PUBLIC_PROXIES=1
+
+EXPOSE 7860
+CMD ["python3", "/app/server/tubehaus_server.py"]
