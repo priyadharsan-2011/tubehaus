@@ -268,13 +268,7 @@ export async function watch(page, m, alive) {
       }
       // age-restricted: YouTube plays those only to a signed-in account, so the button opens the video there
       if (/\bage\b/i.test(e.message || "")) {
-        player.showErr(msg, $t("YouTube에서 보기"), () => window.open(`https://www.youtube.com/watch?v=${id}`, "_blank", "noopener"));
-        return;
-      }
-      if (!up && !soon) {
-        W.id = id;
-        document.title = siteName();
-        player.playEmbed(id, tParam || 0);
+        player.showErr(msg, $t("다시 시도"), () => navigate(location.pathname + location.search, { replace: true }));
         return;
       }
       player.showErr(msg, $t("다시 시도"), () => navigate(location.pathname + location.search, { replace: true }));
