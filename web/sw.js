@@ -1,4 +1,4 @@
-const CACHE = "anytube-shell-v1";
+const CACHE = "anytube-shell-v2";
 const SHELL = [
   "/",
   "/index.html",
@@ -77,16 +77,13 @@ self.addEventListener("fetch", (e) => {
 
   if (url.pathname.startsWith("/y/") || url.pathname === "/") {
     e.respondWith(
-      caches.match(req, { ignoreSearch: true }).then((cached) => {
-        const net = fetch(req).then((res) => {
-          if (res && res.ok) {
-            const copy = res.clone();
-            caches.open(CACHE).then((c) => c.put(req, copy)).catch(() => {});
-          }
-          return res;
-        }).catch(() => cached);
-        return cached || net;
-      })
+      fetch(req).then((res) => {
+        if (res && res.ok) {
+          const copy = res.clone();
+          caches.open(CACHE).then((c) => c.put(req, copy)).catch(() => {});
+        }
+        return res;
+      }).catch(() => caches.match(req, { ignoreSearch: true }))
     );
   }
 });

@@ -275,12 +275,12 @@ export class Player {
     if (!offlineUrl && !this.keptFile && info.videoId) {
       const vid = info.videoId;
       const onReady = () => { clearTimeout(this._embedTimer); this._embedTimer = null; };
-      this.video.addEventListener("canplay", onReady, { once: true });
+      this.video.addEventListener("playing", onReady, { once: true });
       this._embedTimer = setTimeout(() => {
-        if (this.info?.videoId === vid && this.video.readyState < 2 && !this.root.querySelector(".ytp-embed")) {
+        if (this.info?.videoId === vid && !this.root.querySelector(".ytp-embed") && (this.video.readyState < 3 || this.video.currentTime === 0)) {
           this.playEmbed(vid, start);
         }
-      }, 8000);
+      }, 6000);
     }
     // a reload (onError) comes back through here: its count stays with the video, or one that never plays
     // (a codec this browser can't decode, a stream that always fails) reloads forever
