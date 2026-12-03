@@ -5,6 +5,7 @@ import { SB_CATS } from "./player.js";
 import { $t, LANG, LANGS, LOCALE, REGION, fmtShort, langLabel } from "./i18n.js";
 import { bgFallback } from "./avatars.js";
 import { LOCAL_SORTS, viewLimit, refineSearch, searchSourceSort } from "./search-filters.js";
+import { listOffline, getOffline, deleteOffline } from "./offline.js";
 
 const grid = (cls = "") => `<div class="vgrid ${cls}"></div>`;
 const spinner = `<div class="loading"><div class="spinner"></div></div>`;
@@ -785,6 +786,62 @@ export async function saved(page, m, alive) {
     } catch (e) { b.disabled = false; toast(e.message); }
   }));
   fillProgress(page);
+}
+export async function downloads(page, m, alive) {
+  const items = await listOffline().catch(() => []);
+  if (!alive()) return;
+  const mb = (n) => (n >= 1073741824 ? (n / 1073741824).toFixed(2) + " GB" : (n / 1048576).toFixed(1) + " MB");
+  const total = items.reduce((a, x) => a + (+x.size || 0), 0);
+  page.innerHTML = `<div class="feedhead"><h2>Offline Downloads</h2><span class="sub">${items.length} saved in browser · ${mb(total)}</span></div>
+    ${items.length ? `<div class="vgrid">${items.map((x) => {
+      const th = x.thumbDataUrl || `/vi/${encodeURIComponent(x.id)}/mqdefault.jpg`;
+      return `<div class="keptv" data-off-id="${esc(x.id)}">
+        <div class="card">
+          <a href="/watch?v=${esc(x.id)}&offline=1" data-nav class="th">
+            <img src="${esc(th)}" alt="" loading="lazy">
+            ${x.lengthSeconds ? `<span class="dur">${fmtTime(x.lengthSeconds)}</span>` : ""}
+          </a>
+          <div class="meta">
+            <div class="mtxt">
+              <a href="/watch?v=${esc(x.id)}&offline=1" data-nav class="t">${esc(x.title)}</a>
+              <div class="sub">${esc(x.author || "Saved offline")}</div>
+            </div>
+          </div>
+        </div>
+        <div class="keptm">
+          <small>${x.height ? x.height + "p · " : ""}${esc((x.ext || "mp4").toUpperCase())} · ${mb(+x.size || 0)}</small>
+          <span style="display:flex;gap:6px">
+            <button class="pill ghost dsave" data-id="${esc(x.id)}">${icon("download")}Save file</button>
+            <button class="pill ghost ddel" data-id="${esc(x.id)}">${icon("trash")}Delete</button>
+          </span>
+        </div>
+      </div>`;
+    }).join("")}</div>`
+      : empty("download", "No offline downloads yet", `<p class="sub">Open any video, click Download, and keep "Save in browser for offline playback" checked.</p>`)}`;
+
+  page.querySelectorAll(".dsave").forEach((b) => (b.onclick = async () => {
+    const rec = await getOffline(b.dataset.id).catch(() => null);
+    if (!rec?.mediaBlob) { toast("Offline file not found"); return; }
+    const url = URL.createObjectURL(rec.mediaBlob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `${(rec.title || rec.id).replace(/[\\/:*?"<>|]+/g, " ")}.${rec.ext || "mp4"}`;
+    document.body.append(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+  }));
+
+  page.querySelectorAll(".ddel").forEach((b) => (b.onclick = async () => {
+    if (!confirm("Remove this video from browser offline storage?")) return;
+    b.disabled = true;
+    try {
+      await deleteOffline(b.dataset.id);
+      b.closest(".keptv")?.remove();
+      if (!page.querySelector(".keptv")) navigate("/feed/downloads", { replace: true });
+      toast("Removed from offline storage");
+    } catch (e) { b.disabled = false; toast(e.message || "Delete failed"); }
+  }));
 }
 export async function playlists(page) {
   await state.libReady;

@@ -71,6 +71,7 @@ routes.push(
   [/^\/feed\/(you|library)$/, P.you, { name: "you" }],
   [/^\/feed\/playlists$/, P.playlists, { name: "playlists" }],
   [/^\/feed\/saved$/, P.saved, { name: "saved" }],
+  [/^\/feed\/downloads$/, P.downloads, { name: "downloads" }],
   [/^\/feed\/channels$/, P.channelsMgr, { name: "channels" }],
   [/^\/feed\/trending$/, P.trending, { name: "trending" }],
   [/^\/feed\/music\/?$/, MU.musicHome, { name: "music" }],
@@ -356,4 +357,4 @@ if (!history.state) history.replaceState({ k: "first" }, "");
 import("./local.js").catch(() => { });
 window.__step = "render";
 render().then(() => (window.__step = "rendered")).catch((e) => window.__beacon?.({ ev: "renderfail", msg: e && (e.stack || e.message) }));
-if ("serviceWorker" in navigator) navigator.serviceWorker.getRegistrations().then((rs) => rs.forEach((r) => { if (r.scope === location.origin + "/") r.unregister(); })).catch(() => { });
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => { });

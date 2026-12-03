@@ -262,9 +262,10 @@ export class Player {
     this.snd?.level(info.loudnessDb ?? NaN);
     // iPhone and iPad: the device's own player (HLS) instead of Shaka. Shaka runs on ManagedMediaSource there, which starts
     // with a black picture (on iPadOS Chrome it stays black), has no Picture-in-Picture over other apps and no AirPlay
-    // kept on the server (#126): the browser's own player plays that one file (Safari can't play a WebM one)
-    const keptFile = info.liveNow ? null : (await kept())[info.videoId];
-    this.keptFile = keptFile && !(/\.webm$/.test(keptFile.file || "") && (IPHONE || IPAD)) ? `/api/p/yt/saved/file?id=${encodeURIComponent(info.videoId)}` : null;
+    // kept on the server (#126) or saved in browser IndexedDB: the browser's own player plays that one file
+    const offlineUrl = info._offlineUrl || null;
+    const keptFile = info.liveNow || offlineUrl ? null : (await kept())[info.videoId];
+    this.keptFile = offlineUrl || (keptFile && !(/\.webm$/.test(keptFile.file || "") && (IPHONE || IPAD)) ? `/api/p/yt/saved/file?id=${encodeURIComponent(info.videoId)}` : null);
     let native = this.native = !!this.keptFile || ((IPHONE || IPAD) && settings.nativeIphone && !(info.liveNow && !info.hlsUrl));
     if (!native || this.keptFile) await this.init();
     this.info = info;

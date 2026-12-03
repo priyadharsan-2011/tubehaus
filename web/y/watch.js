@@ -4,6 +4,7 @@ import { videoInfo, videoInfoFast, prefetch, player, state, card, norm, remember
 import { loadPlaylist } from "./pages.js";
 import { capText } from "./player.js";
 import { $t, LANG, LOCALE, REGION } from "./i18n.js";
+import { getOffline } from "./offline.js";
 
 const W = {
   id: null, info: null, v: null,        // now playing
@@ -209,7 +210,20 @@ export async function watch(page, m, alive) {
     saveProgress(true);
     W.id = id; W.v = null; W.info = null; W.sentMeta = false; W.lastSave = 0;
     player.next = null; player.hasPrev = false;
-    try {
+    const offlineWanted = sp.get("offline") === "1" || !navigator.onLine;
+    if (offlineWanted) {
+      const rec = await getOffline(id).catch(() => null);
+      if (rec?.mediaBlob) {
+        const blobUrl = URL.createObjectURL(rec.mediaBlob);
+        pageCleanup.push(() => URL.revokeObjectURL(blobUrl));
+        info = {
+          videoId: rec.id, title: rec.title || rec.id, author: rec.author || "Offline", authorId: rec.authorId || "",
+          lengthSeconds: rec.lengthSeconds || 0, description: "Playing from browser offline storage.",
+          recommendedVideos: [], adaptiveFormats: [], formatStreams: [], _offlineUrl: blobUrl,
+        };
+      }
+    }
+    if (!info) try {
       // the full answer when it is here already (prefetched); else the quick one, so the video starts about half
       // a second sooner, and the related videos and subscriber count are filled in when the full one arrives
       // both asked for at once: when the full one is kept (here or on the server) it is the one that wins
@@ -217,6 +231,16 @@ export async function watch(page, m, alive) {
       info = await Promise.race([full, videoInfoFast(id).then((f) => (f && !f.error ? f : full), () => full)]);
     }
     catch (e) {
+      const rec = await getOffline(id).catch(() => null);
+      if (rec?.mediaBlob) {
+        const blobUrl = URL.createObjectURL(rec.mediaBlob);
+        pageCleanup.push(() => URL.revokeObjectURL(blobUrl));
+        info = {
+          videoId: rec.id, title: rec.title || rec.id, author: rec.author || "Offline", authorId: rec.authorId || "",
+          lengthSeconds: rec.lengthSeconds || 0, description: "Playing from browser offline storage.",
+          recommendedVideos: [], adaptiveFormats: [], formatStreams: [], _offlineUrl: blobUrl,
+        };
+      } else {
       if (!alive()) return;
       W.id = null;
       player.stop();
@@ -249,6 +273,7 @@ export async function watch(page, m, alive) {
       }
       player.showErr(msg, $t("다시 시도"), () => navigate(location.pathname + location.search, { replace: true }));
       return;
+      }
     }
     if (!alive()) return;
     if (info.error) { player.showErr(info.error); return; }

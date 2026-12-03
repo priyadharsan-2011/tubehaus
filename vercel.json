@@ -50,7 +50,7 @@
       ]
     },
     {
-      "source": "/(index.html|signup|login|y/.*\\.html)",
+      "source": "/(index.html|sw.js|signup|login|y/.*\\.html)",
       "headers": [
         { "key": "Cache-Control", "value": "no-cache" }
       ]

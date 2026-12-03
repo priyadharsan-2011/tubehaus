@@ -3,6 +3,7 @@ import { $, $$, el, esc, icon, api, lib, settings, local, toast, copy, fmtTime, 
 import { Player, audioName } from "./player.js";
 import { knownAvatar } from "./avatars.js";
 import { $t, $tMsg, fmtShort, LANG, LOCALE } from "./i18n.js";
+import { saveOffline, fetchThumbDataUrl } from "./offline.js";
 
 export const player = new Player();
 export const routes = [];        // [regex, handler]
@@ -393,7 +394,8 @@ export async function downloadDialog(v) {
   const picks = (tracks.length > 1 ? `<label>${$t("오디오 트랙")}<select class="dl-at">${tracks.map((t, i) => `<option value="${i}">${esc(t.label)}</option>`).join("")}</select></label>` : "") +
     (caps.length ? `<label>${$t("자막")}<select class="dl-cc"><option value="">${$t("넣지 않음")}</option>${caps.map((c, i) => `<option value="${i}">${esc(c.label)}</option>`).join("")}</select></label>` : "");
   const keepBox = KEEP && !PUBLIC ? `<label class="dlkeep"><input type="checkbox" class="dl-keep">${$t("서버에 보관 (모든 기기에서 서버 파일로 재생)")}</label>` : "";
-  body.innerHTML = (picks ? `<div class="dlpick">${picks}</div>` : "") + keepBox + `<div class="dlopts"></div>` +
+  const browserBox = `<label class="dlkeep"><input type="checkbox" class="dl-browser" checked>Save in browser for offline playback (AnyTube Downloads)</label>`;
+  body.innerHTML = (picks ? `<div class="dlpick">${picks}</div>` : "") + browserBox + keepBox + `<div class="dlopts"></div>` +
     `<div class="dlprog" hidden><div class="dlbar"><i></i></div><div class="dltxt"></div></div>` +
     `<p class="hint">${$t("영상과 소리를 서버가 받아서 한 파일로 합친 다음 내려줘요. 창을 닫아도 서버에서 계속 준비하고, 다 되면 알려줘요.")}</p>`;
   const opts = body.querySelector(".dlopts");
@@ -424,7 +426,27 @@ export async function downloadDialog(v) {
       (direct.length ? `<div class="dlsec">${$t("음악")}</div>` + direct.map((o, i) => !tr || tr.orig
         ? `<a class="dlopt" href="/latest_version?id=${esc(v.id)}&itag=${o.itag}&local=true&title=${encodeURIComponent(name + "." + o.ext)}" download="${esc(name + "." + o.ext)}">${icon("audio")}<span>${esc(o.label)}</span>${o.size ? `<em>${mb(+o.size)}</em>` : ""}</a>`
         : `<button class="dlopt" data-m="${i}">${icon("audio")}<span>${esc(o.label)}</span>${o.size ? `<em>${mb(+o.size)}</em>` : ""}</button>`).join("") : "");
-    opts.querySelectorAll("a.dlopt").forEach((a) => (a.onclick = () => { toast($t("다운로드를 시작했어요")); setTimeout(close, 300); }));
+    opts.querySelectorAll("a.dlopt").forEach((a) => (a.onclick = async (ev) => {
+      if (!box.querySelector(".dl-browser")?.checked) {
+        toast($t("다운로드를 시작했어요"));
+        setTimeout(close, 300);
+        return;
+      }
+      ev.preventDefault();
+      const idx = [...opts.querySelectorAll("a.dlopt")].indexOf(a);
+      const o = direct[idx] || {};
+      btns().forEach((x) => (x.disabled = true));
+      try {
+        await saveUrlToBrowser(a.getAttribute("href"), box, {
+          id: v.id, title: info.title || name, author: info.author || "", authorId: info.authorId || "",
+          lengthSeconds: info.lengthSeconds || 0, height: 0, ext: o.ext || "m4a",
+          mime: o.ext === "webm" ? "audio/webm" : "audio/mp4",
+        });
+      } catch (err) {
+        toast("Offline save failed: " + (err?.message || err));
+        btns().forEach((x) => (x.disabled = false));
+      }
+    }));
   };
   const btns = () => box.querySelectorAll("button.dlopt, .dlpick select");
   opts.addEventListener("click", async (e) => {
@@ -434,13 +456,19 @@ export async function downloadDialog(v) {
     const o = b.dataset.i != null ? hd[+b.dataset.i] : { ...direct[+b.dataset.m], v: "", a: direct[+b.dataset.m].itag, label: "" };
     const what = [o.label, tr && !tr.orig ? tr.label : "", o.v && cc ? cc.label : ""].filter(Boolean).join(", ");
     const keep = !!(o.v && box.querySelector(".dl-keep")?.checked);
+    const saveBrowser = !!box.querySelector(".dl-browser")?.checked;
+    const browserMeta = saveBrowser ? {
+      id: v.id, title: info.title || name, author: info.author || "", authorId: info.authorId || "",
+      lengthSeconds: info.lengthSeconds || 0, height: o.h || 0, ext: o.ext || "mp4",
+      mime: o.ext === "webm" ? (o.v ? "video/webm" : "audio/webm") : (o.v ? "video/mp4" : "audio/mp4"),
+    } : null;
     btns().forEach((x) => (x.disabled = true));
     try {
       const r = await api("/api/p/yt/dl", { method: "POST", body: {
         id: v.id, v: o.v, a: o.a, ext: o.ext, name: what ? `${name} (${what})` : name,
         at: tr && !tr.orig ? tr.id : "", al: tr?.lang || "", sub: o.v && cc ? cc.label : "", sl: o.v && cc ? cc.language_code : "",
         ...(keep ? { keep: true, meta: { title: info.title, author: info.author, authorId: info.authorId, len: info.lengthSeconds, height: o.h } } : {}) } });
-      watchDl(r.job, box, keep);
+      watchDl(r.job, box, keep, browserMeta);
     } catch (err) { toast(err.message); btns().forEach((x) => (x.disabled = false)); }
   });
   box.querySelector(".dl-at")?.addEventListener("change", (e) => { tr = tracks[+e.target.value]; draw(); });
@@ -470,14 +498,52 @@ function dlPill() {
   const j = open[open.length - 1];
   p.innerHTML = `${icon("download", "sm")}<span>${esc(j.name)}</span><b>${j.text}</b>${open.length > 1 ? `<i>+${open.length - 1}</i>` : ""}<em style="width:${j.pct}%"></em>`;
 }
+async function saveUrlToBrowser(url, box, meta) {
+  const prog = box.querySelector(".dlprog");
+  if (prog) prog.hidden = false;
+  const setProg = (pct, txt) => {
+    if (box.isConnected) {
+      const bar = box.querySelector(".dlbar i"), lbl = box.querySelector(".dltxt");
+      if (bar) bar.style.width = pct + "%";
+      if (lbl) lbl.textContent = txt;
+    }
+  };
+  setProg(5, "Saving in browser...");
+  const res = await fetch(url, { credentials: "same-origin" });
+  if (!res.ok) throw new Error("Download failed (" + res.status + ")");
+  const total = Number(res.headers.get("Content-Length") || 0);
+  let blob;
+  if (res.body && total > 0) {
+    const reader = res.body.getReader();
+    const chunks = [];
+    let received = 0;
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      chunks.push(value);
+      received += value.byteLength;
+      const pct = Math.min(99, Math.round((received / total) * 100));
+      setProg(pct, `Saving in browser... ${pct}%`);
+    }
+    blob = new Blob(chunks, { type: meta.mime || res.headers.get("Content-Type") || "video/mp4" });
+  } else {
+    blob = await res.blob();
+  }
+  const thumbDataUrl = await fetchThumbDataUrl(meta.id);
+  await saveOffline({ ...meta, mediaBlob: blob, thumbDataUrl, savedAt: Date.now() });
+  setProg(100, "Saved for offline playback!");
+  toast(`Saved "${meta.title}" for offline playback`, "View Downloads", () => navigate("/feed/downloads"), 9000);
+  if (box.isConnected) setTimeout(() => $("#modal").className === "show" && box.isConnected && ($("#modal").className = ""), 800);
+}
+
 // follow the server job and download the file when it is done (keeps going if the dialog is closed)
-function watchDl(job, box, keep) {
+function watchDl(job, box, keep, browserMeta) {
   const prog = box.querySelector(".dlprog");
   prog.hidden = false;
   const tick = async () => {
     let s;
     try { s = await api(`/api/p/yt/dl?job=${job}`, { quiet: true }); } catch { return setTimeout(tick, 3000); }
-    const text = s.status === "merge" ? $t("영상과 소리를 합치는 중...") : s.status === "done" ? (keep ? $t("서버에 보관했어요") : $t("완료! 저장을 시작해요")) : s.status === "error" ? $tMsg(s.err) : `${$t("서버가 받는 중 {0}%", Math.floor(s.pct))}`;
+    const text = s.status === "merge" ? $t("영상과 소리를 합치는 중...") : s.status === "done" ? (keep ? $t("서버에 보관했어요") : browserMeta ? "Saving in browser..." : $t("완료! 저장을 시작해요")) : s.status === "error" ? $tMsg(s.err) : `${$t("서버가 받는 중 {0}%", Math.floor(s.pct))}`;
     if (box.isConnected) {
       box.querySelector(".dlbar i").style.width = s.pct + "%";
       box.querySelector(".dltxt").textContent = text;
@@ -492,6 +558,14 @@ function watchDl(job, box, keep) {
       kept(true);
       if (!s.warn) toast($t("서버에 보관했어요"), $t("보기"), () => navigate("/feed/saved"), 8000);
       if (box.isConnected) setTimeout(() => $("#modal").className === "show" && box.isConnected && ($("#modal").className = ""), 800);
+      return;
+    }
+    if (browserMeta) {
+      try {
+        await saveUrlToBrowser(`/api/p/yt/dl/file?job=${job}`, box, browserMeta);
+      } catch (err) {
+        toast("Offline save failed: " + (err?.message || err));
+      }
       return;
     }
     const a = el(`<a href="/api/p/yt/dl/file?job=${job}" download="${esc(s.name)}" hidden></a>`);
