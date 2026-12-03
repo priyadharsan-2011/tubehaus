@@ -6108,7 +6108,7 @@ def ytdl_start(b):
         os.makedirs(YTDL_DIR, exist_ok=True)
         # shutil, not os.statvfs: the same on Windows and macOS, where a server is run by hand
         import shutil
-        if shutil.disk_usage(YTDL_DIR).free < 2e9:     # a 4K hour is about 2 GB; a fuller disk ends the save with its own error
+        if shutil.disk_usage(YTDL_DIR).free < 100e6:    # keep at least 100 MB free on disk
             return 507, {"error": "Not enough disk space on the server"}
         jid = secrets.token_hex(8)
         ytdl_jobs[jid] = {"key": (vid, vitag, aitag, track, sub), "status": "download", "prog": {}, "name": f"{name}.{ext}", "t": time.time(),
@@ -7953,13 +7953,22 @@ class H(BaseHTTPRequestHandler):
             self.send_header("Content-Length", str(j["size"]))
             self.send_header("Content-Disposition", "attachment; filename*=UTF-8''" + urllib.parse.quote(j["name"]))
             self.end_headers()
+            sent_ok = False
             try:
                 with open(j["path"], "rb") as f:
                     while chunk := f.read(1 << 20):
                         self.wfile.write(chunk)
+                sent_ok = True
             except (BrokenPipeError, ConnectionResetError):
                 self.close_connection = True
             j["done_at"] = time.time()
+            if sent_ok and not j.get("keep"):
+                try:
+                    os.remove(j["path"])
+                except OSError:
+                    pass
+                with ytdl_lock:
+                    ytdl_jobs.pop(jid, None)
             return
         if p.endswith("/yt/export"):
             name, ctype, data = ytlib_export(self.qs().get("format", ""))
